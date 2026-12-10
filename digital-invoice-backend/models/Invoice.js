@@ -8,14 +8,14 @@ const ItemSchema = new Schema(
     productName: { type: String, default: "", trim: true },
     warehouse: { type: String, default: "" },
     stockAvailable: { type: Number, default: 0 },
-    qty: { type: Number, required: true, min: 0, default: 1 },
-    rate: { type: Number, required: true, min: 0, default: 0 },
-    amount: { type: Number, required: true, default: 0 },
+    qty: { type: Number, default: 1 },
+    rate: { type: Number, default: 0 },
+    amount: { type: Number, default: 0 },
 
     // --- FBR Digital Invoicing fields (optional until you submit to FBR) ---
     hsCode: { type: String, default: "", trim: true }, // e.g. "1234.5678"
     uom: { type: String, default: "Numbers, pieces, units", trim: true },
-    taxRatePct: { type: Number, default: null, min: 0, max: 100 }, // falls back to invoice.taxPct if null
+    taxRatePct: { type: Number, default: null }, // falls back to invoice.taxPct if null
     saleType: { type: String, default: "Goods at Standard Rate (default)", trim: true },
 
     // --- Per-item SRO / retail-price breakdown (Third Schedule items etc.) ---
@@ -58,7 +58,7 @@ const DeliveryDetailSchema = new Schema(
 
 const PartySchema = new Schema(
   {
-    name: { type: String, required: true, trim: true },
+    name: { type: String, trim: true },
     address: { type: String, default: "" },
     phone: { type: String, default: "" },
     email: { type: String, default: "", lowercase: true, trim: true },
@@ -69,7 +69,6 @@ const PartySchema = new Schema(
     province: { type: String, default: "" }, // e.g. "Sindh", "Punjab"
     registrationType: {
       type: String,
-      enum: ["Registered", "Unregistered", ""],
       default: "",
     },
   },
@@ -80,7 +79,6 @@ const FbrSchema = new Schema(
   {
     status: {
       type: String,
-      enum: ["not_submitted", "pending", "submitted", "failed"],
       default: "not_submitted",
     },
     irn: { type: String, default: "" }, // FBR invoice reference number
@@ -94,25 +92,25 @@ const FbrSchema = new Schema(
 
 const InvoiceSchema = new Schema(
   {
-    number: { type: String, required: true, trim: true, unique: true, index: true },
-    date: { type: Date, required: true, default: Date.now },
+    number: { type: String, trim: true, unique: true, index: true },
+    date: { type: Date, default: Date.now },
     dueDate: { type: Date }, // defaults to date + 7 days on save
 
-    business: { type: PartySchema, required: true },
-    client: { type: PartySchema, required: true },
+    business: { type: PartySchema },
+    client: { type: PartySchema },
 
     items: {
       type: [ItemSchema],
       validate: (v) => Array.isArray(v) && v.length > 0,
     },
 
-    taxPct: { type: Number, default: 0, min: 0, max: 100 },
-    discountPct: { type: Number, default: 0, min: 0, max: 100 },
+    taxPct: { type: Number, default: 0 },
+    discountPct: { type: Number, default: 0 },
 
-    subtotal: { type: Number, required: true, default: 0 },
-    discountAmount: { type: Number, required: true, default: 0 },
-    taxAmount: { type: Number, required: true, default: 0 },
-    total: { type: Number, required: true, default: 0 },
+    subtotal: { type: Number, default: 0 },
+    discountAmount: { type: Number, default: 0 },
+    taxAmount: { type: Number, default: 0 },
+    total: { type: Number, default: 0 },
 
     currency: { type: String, default: "PKR" },
     notes: { type: String, default: "" },
@@ -167,7 +165,6 @@ const InvoiceSchema = new Schema(
 
     status: {
       type: String,
-      enum: ["draft", "sent", "paid", "overdue", "cancelled"],
       default: "draft",
     },
 
@@ -176,9 +173,9 @@ const InvoiceSchema = new Schema(
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
 
     // --- Credit note (FBR "Debit Note") + cancel ---
-    invoiceType: { type: String, enum: ["Sale Invoice", "Debit Note"], default: "Sale Invoice" },
-    refInvoice: { type: Schema.Types.ObjectId, ref: "Invoice" }, // original invoice (for a credit note)
-    refInvoiceNo: { type: String, default: "" }, // original FBR IRN (required for a debit note)
+    invoiceType: { type: String, default: "Sale Invoice" },
+    refInvoice: { type: Schema.Types.ObjectId, ref: "Invoice" }, // original invoice (credit note ke liye)
+    refInvoiceNo: { type: String, default: "" }, // original FBR IRN (debit note ke liye zaroori)
     cancelReason: { type: String, default: "" },
     cancelledAt: { type: Date },
   },
