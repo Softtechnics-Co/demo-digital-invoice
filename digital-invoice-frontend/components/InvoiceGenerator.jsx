@@ -1134,7 +1134,7 @@ function InvoiceForm({ invoice, onCancel, onSaved }) {
                     <div className={roCls}>{r.itemId ? fix2(r.stockAvailable) : ""}</div>
                   </td>
                   <td className="p-1">
-                    <input type="number" min="0" step="any" className={`${cellCls} text-right`} value={r.qty} onChange={set("qty")} />
+                    <input type="number" step="any" className={`${cellCls} text-right`} value={r.qty} onChange={set("qty")} />
                   </td>
                   <td className="p-1">
                     <select className={cellCls} value={r.uom} onChange={set("uom")}>
@@ -1147,13 +1147,13 @@ function InvoiceForm({ invoice, onCancel, onSaved }) {
                     </select>
                   </td>
                   <td className="p-1">
-                    <input type="number" min="0" step="any" className={`${cellCls} text-right`} value={r.rate} onChange={set("rate")} />
+                    <input type="number" step="any" className={`${cellCls} text-right`} value={r.rate} onChange={set("rate")} />
                   </td>
                   <td className="p-1">
                     <div className={roCls}>{fix2(c.amount)}</div>
                   </td>
                   <td className="p-1">
-                    <input type="number" min="0" step="any" className={`${cellCls} text-right`} value={r.retailValue} onChange={set("retailValue")} />
+                    <input type="number" step="any" className={`${cellCls} text-right`} value={r.retailValue} onChange={set("retailValue")} />
                   </td>
                   <td className="p-1">
                     <select className={cellCls} value={r.saleType} onChange={set("saleType")}>
@@ -1171,7 +1171,7 @@ function InvoiceForm({ invoice, onCancel, onSaved }) {
                     <input className={cellCls} value={r.sroItemNo} onChange={set("sroItemNo")} />
                   </td>
                   <td className="p-1">
-                    <input type="number" min="0" max="100" step="any" className={`${cellCls} text-right`} value={r.discountPct} onChange={set("discountPct")} />
+                    <input type="number" step="any" className={`${cellCls} text-right`} value={r.discountPct} onChange={set("discountPct")} />
                   </td>
                   <td className="p-1">
                     <div className={roCls}>{fix2(c.discountAmount)}</div>
@@ -1180,22 +1180,22 @@ function InvoiceForm({ invoice, onCancel, onSaved }) {
                     <div className={roCls}>{fix2(c.gross)}</div>
                   </td>
                   <td className="p-1">
-                    <input type="number" min="0" max="100" step="any" className={`${cellCls} text-right`} value={r.taxRatePct} onChange={set("taxRatePct")} />
+                    <input type="number" step="any" className={`${cellCls} text-right`} value={r.taxRatePct} onChange={set("taxRatePct")} />
                   </td>
                   <td className="p-1">
                     <div className={roCls}>{fix2(c.taxAmount)}</div>
                   </td>
                   <td className="p-1">
-                    <input type="number" min="0" step="any" className={`${cellCls} text-right`} value={r.whtAmount} onChange={set("whtAmount")} />
+                    <input type="number" step="any" className={`${cellCls} text-right`} value={r.whtAmount} onChange={set("whtAmount")} />
                   </td>
                   <td className="p-1">
-                    <input type="number" min="0" step="any" className={`${cellCls} text-right`} value={r.extraTax} onChange={set("extraTax")} />
+                    <input type="number" step="any" className={`${cellCls} text-right`} value={r.extraTax} onChange={set("extraTax")} />
                   </td>
                   <td className="p-1">
-                    <input type="number" min="0" step="any" className={`${cellCls} text-right`} value={r.fedPayable} onChange={set("fedPayable")} />
+                    <input type="number" step="any" className={`${cellCls} text-right`} value={r.fedPayable} onChange={set("fedPayable")} />
                   </td>
                   <td className="p-1">
-                    <input type="number" min="0" max="100" step="any" className={`${cellCls} text-right`} value={r.furtherTaxPct} onChange={set("furtherTaxPct")} />
+                    <input type="number" step="any" className={`${cellCls} text-right`} value={r.furtherTaxPct} onChange={set("furtherTaxPct")} />
                   </td>
                   <td className="p-1">
                     <div className={roCls}>{fix2(c.furtherTaxAmount)}</div>
@@ -1255,7 +1255,7 @@ function InvoiceForm({ invoice, onCancel, onSaved }) {
           <Lbl>Other Charges</Lbl>
           <input
             type="number"
-            min="0"
+           
             step="any"
             placeholder="0.00"
             className={`${inputCls} text-right`}
@@ -1279,7 +1279,7 @@ function InvoiceForm({ invoice, onCancel, onSaved }) {
           <Lbl>236 GH Percent</Lbl>
           <input
             type="number"
-            min="0"
+           
             step="any"
             className={`${inputCls} text-right`}
             value={ghPct}
@@ -1294,7 +1294,7 @@ function InvoiceForm({ invoice, onCancel, onSaved }) {
           <Lbl>236 GH Amount</Lbl>
           <input
             type="number"
-            min="0"
+           
             step="any"
             placeholder="0.00"
             className={`${inputCls} text-right`}
@@ -1314,7 +1314,7 @@ function InvoiceForm({ invoice, onCancel, onSaved }) {
           <Lbl>Cash Received</Lbl>
           <input
             type="number"
-            min="0"
+           
             step="any"
             placeholder="0.00"
             className={`${inputCls} text-right`}
