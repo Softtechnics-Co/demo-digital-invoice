@@ -29,7 +29,7 @@ app.disable("x-powered-by");
 app.use(helmet());
 
 // Remove the trailing slash so the origin matches (https://x.vercel.app/ != https://x.vercel.app)
-const allowedOrigins = (process.env.FRONTEND_URL || "https://dight-invoice.vercel.app")
+const allowedOrigins = (process.env.FRONTEND_URL || "https://demo-digital-invoice-ymle.vercel.app")
   .split(",")
   .map((o) => o.trim().replace(/\/+$/, ""))
   .filter(Boolean);
