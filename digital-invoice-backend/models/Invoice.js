@@ -99,10 +99,7 @@ const InvoiceSchema = new Schema(
     business: { type: PartySchema },
     client: { type: PartySchema },
 
-    items: {
-      type: [ItemSchema],
-      validate: (v) => Array.isArray(v) && v.length > 0,
-    },
+    items: { type: [ItemSchema], default: [] },
 
     taxPct: { type: Number, default: 0 },
     discountPct: { type: Number, default: 0 },
