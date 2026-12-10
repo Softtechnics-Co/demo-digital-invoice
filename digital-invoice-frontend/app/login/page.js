@@ -40,7 +40,9 @@ export default function LoginPage() {
           <p className="lg:hidden text-xs tracking-wide text-indigo-600 font-semibold text-center">Digital Invoicing Software</p>
           <h1 className="text-2xl font-bold text-center mt-1 mb-1 text-slate-900">Welcome back</h1>
           {/* <p className="text-sm text-slate-500 text-center mb-6 font-bold">AKBANI TEXTILE TRADING CO.</p> */}
+          
           <Suspense fallback={null}>
+
             <LoginForm />
           </Suspense>
         </div>
