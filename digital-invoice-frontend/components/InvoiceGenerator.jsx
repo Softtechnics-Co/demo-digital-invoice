@@ -63,14 +63,13 @@ const UOM_OPTIONS = [
   "Square Meter",
 ];
 
-const num = (v) => {
-  const n = parseFloat(String(v ?? "").replace(/[^0-9.\-]/g, ""));
-  return Number.isFinite(n) ? n : 0;
-};
+const num = (v) => Number(v) || 0;
 const r2 = (v) => Math.round(num(v) * 100) / 100;
 const fix2 = (v) =>
-  num(v).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  num(v).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 const money = (v) =>
+  "Rs " + num(v).toLocaleString("en-PK", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+const rateMoney = (v) =>
   "Rs " + num(v).toLocaleString("en-PK", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const todayISO = () => new Date().toISOString().slice(0, 10);
 const isoDate = (d) => (d ? String(d).slice(0, 10) : "");
@@ -87,6 +86,7 @@ const emptyRow = (saleType = DEFAULT_SALE_TAX_TYPE) => ({
   stockAvailable: 0,
   qty: "1",
   uom: "",
+  amount: "",
   rate: "0",
   retailValue: "",
   saleType,
@@ -103,7 +103,7 @@ const emptyRow = (saleType = DEFAULT_SALE_TAX_TYPE) => ({
 // Item-level maths (the backend uses the same formulas when it saves).
 function calcRow(r) {
   const qty = num(r.qty);
-  const amount = r2(qty * num(r.rate));
+  const amount = r2(num(r.amount));
   const discountAmount = r2((amount * num(r.discountPct)) / 100);
   const gross = r2(amount - discountAmount);
   const taxBase = num(r.retailValue) > 0 ? num(r.retailValue) * qty : gross;
@@ -527,7 +527,7 @@ function InvoiceView({ id, onBack, onEdit }) {
                   <td className="py-2 pr-2 text-xs">{it.hsCode}</td>
                   <td className="py-2 pr-2 text-right">{it.qty}</td>
                   <td className="py-2 pr-2 text-xs">{it.uom}</td>
-                  <td className="py-2 pr-2 text-right font-mono">{money(it.rate)}</td>
+                  <td className="py-2 pr-2 text-right font-mono">{rateMoney(it.rate)}</td>
                   <td className="py-2 pr-2 text-right font-mono">{money(it.amount)}</td>
                   <td className="py-2 pr-2 text-right font-mono">{money(it.discountAmount)}</td>
                   <td className="py-2 pr-2 text-right">{it.taxRatePct ?? 0}%</td>
@@ -618,7 +618,7 @@ const COLS = [
   ["UoM", 140],
   ["Rate", 90],
   ["Value of Sales Excl. ST", 110],
-  ["Fixed / Notified value or Retail Price", 120],
+  ["Value or Retail Price", 120],
   ["Sale Type", 210],
   ["SRO / Schedule No.", 110],
   ["Item Sr. No.", 110],
@@ -652,7 +652,7 @@ function Lbl({ children, req }) {
   );
 }
 
-function rowFromInvoiceItem(it, fallbackSaleType) {
+function rowFromInvoiceItem(it, fallbackSaleType, invoiceTaxPct = 0, invoiceDiscountPct = 0) {
   const s = (v) => (v === null || v === undefined || v === 0 ? "" : String(v));
   return {
     id: uid(),
@@ -666,12 +666,13 @@ function rowFromInvoiceItem(it, fallbackSaleType) {
     qty: String(it.qty ?? 1),
     uom: it.uom || "",
     rate: String(it.rate ?? 0),
+    amount: s(it.amount),
     retailValue: s(it.retailValue),
     saleType: it.saleType || fallbackSaleType,
     sroId: it.sroId || "",
     sroItemNo: it.sroItemNo || "",
-    discountPct: s(it.discountPct),
-    taxRatePct: s(it.taxRatePct),
+    discountPct: s(it.discountPct || invoiceDiscountPct),
+    taxRatePct: s(it.taxRatePct ?? invoiceTaxPct),
     whtAmount: s(it.whtAmount),
     extraTax: s(it.extraTax),
     fedPayable: s(it.fedPayable),
@@ -707,7 +708,7 @@ function InvoiceForm({ invoice, onCancel, onSaved }) {
   );
   const [rows, setRows] = useState(() =>
     invoice?.items?.length
-      ? invoice.items.map((it) => rowFromInvoiceItem(it, invoice.saleTaxType || DEFAULT_SALE_TAX_TYPE))
+      ? invoice.items.map((it) => rowFromInvoiceItem(it, invoice.saleTaxType || DEFAULT_SALE_TAX_TYPE, invoice.taxPct, invoice.discountPct))
       : [emptyRow()]
   );
   const [otherCharges, setOtherCharges] = useState(invoice?.otherChargesAmount ? String(invoice.otherChargesAmount) : "");
@@ -824,10 +825,9 @@ function InvoiceForm({ invoice, onCancel, onSaved }) {
 
   const handleSave = async () => {
     setError("");
-    const hasData = (r) =>
-      [r.productName, r.desc, r.hsCode, r.productCode, r.itemId].some((v) => String(v || "").trim()) ||
-      num(r.rate) !== 0 || num(r.qty) > 1;
-    const used = rows.filter(hasData);
+    const used = rows.filter(
+      (r) => r.itemId || r.productName.trim() || r.desc.trim() || num(r.qty) > 0 || num(r.rate) > 0
+    );
 
     const registrationType =
       clientExtra.registrationType || (h.ntn.trim() ? "Registered" : "Unregistered");
@@ -861,6 +861,7 @@ function InvoiceForm({ invoice, onCancel, onSaved }) {
         qty: num(r.qty),
         uom: r.uom,
         rate: num(r.rate),
+        amount: num(r.amount),
         retailValue: r.retailValue === "" ? null : num(r.retailValue),
         saleType: r.saleType,
         sroId: r.sroId,
@@ -1140,7 +1141,7 @@ function InvoiceForm({ invoice, onCancel, onSaved }) {
                     <div className={roCls}>{r.itemId ? fix2(r.stockAvailable) : ""}</div>
                   </td>
                   <td className="p-1">
-                    <input type="text" inputMode="decimal" className={`${cellCls} text-right`} value={r.qty} onChange={set("qty")} />
+                    <input type="number" min="0" step="any" className={`${cellCls} text-right`} value={r.qty} onChange={set("qty")} />
                   </td>
                   <td className="p-1">
                     <select className={cellCls} value={r.uom} onChange={set("uom")}>
@@ -1153,13 +1154,13 @@ function InvoiceForm({ invoice, onCancel, onSaved }) {
                     </select>
                   </td>
                   <td className="p-1">
-                    <input type="text" inputMode="decimal" className={`${cellCls} text-right`} value={r.rate} onChange={set("rate")} />
+                    <input type="number" min="0" step="any" className={`${cellCls} text-right`} value={r.rate} onChange={set("rate")} />
                   </td>
                   <td className="p-1">
-                    <div className={roCls}>{fix2(c.amount)}</div>
+                    <input type="number" min="0" step="any" className={`${cellCls} text-right`} value={r.amount} onChange={set("amount")} />
                   </td>
                   <td className="p-1">
-                    <input type="text" inputMode="decimal" className={`${cellCls} text-right`} value={r.retailValue} onChange={set("retailValue")} />
+                    <input type="number" min="0" step="any" className={`${cellCls} text-right`} value={r.retailValue} onChange={set("retailValue")} />
                   </td>
                   <td className="p-1">
                     <select className={cellCls} value={r.saleType} onChange={set("saleType")}>
@@ -1177,7 +1178,7 @@ function InvoiceForm({ invoice, onCancel, onSaved }) {
                     <input className={cellCls} value={r.sroItemNo} onChange={set("sroItemNo")} />
                   </td>
                   <td className="p-1">
-                    <input type="text" inputMode="decimal" className={`${cellCls} text-right`} value={r.discountPct} onChange={set("discountPct")} />
+                    <input type="number" min="0" max="100" step="any" className={`${cellCls} text-right`} value={r.discountPct} onChange={set("discountPct")} />
                   </td>
                   <td className="p-1">
                     <div className={roCls}>{fix2(c.discountAmount)}</div>
@@ -1186,22 +1187,22 @@ function InvoiceForm({ invoice, onCancel, onSaved }) {
                     <div className={roCls}>{fix2(c.gross)}</div>
                   </td>
                   <td className="p-1">
-                    <input type="text" inputMode="decimal" className={`${cellCls} text-right`} value={r.taxRatePct} onChange={set("taxRatePct")} />
+                    <input type="number" min="0" max="100" step="any" className={`${cellCls} text-right`} value={r.taxRatePct} onChange={set("taxRatePct")} />
                   </td>
                   <td className="p-1">
                     <div className={roCls}>{fix2(c.taxAmount)}</div>
                   </td>
                   <td className="p-1">
-                    <input type="text" inputMode="decimal" className={`${cellCls} text-right`} value={r.whtAmount} onChange={set("whtAmount")} />
+                    <input type="number" min="0" step="any" className={`${cellCls} text-right`} value={r.whtAmount} onChange={set("whtAmount")} />
                   </td>
                   <td className="p-1">
-                    <input type="text" inputMode="decimal" className={`${cellCls} text-right`} value={r.extraTax} onChange={set("extraTax")} />
+                    <input type="number" min="0" step="any" className={`${cellCls} text-right`} value={r.extraTax} onChange={set("extraTax")} />
                   </td>
                   <td className="p-1">
-                    <input type="text" inputMode="decimal" className={`${cellCls} text-right`} value={r.fedPayable} onChange={set("fedPayable")} />
+                    <input type="number" min="0" step="any" className={`${cellCls} text-right`} value={r.fedPayable} onChange={set("fedPayable")} />
                   </td>
                   <td className="p-1">
-                    <input type="text" inputMode="decimal" className={`${cellCls} text-right`} value={r.furtherTaxPct} onChange={set("furtherTaxPct")} />
+                    <input type="number" min="0" max="100" step="any" className={`${cellCls} text-right`} value={r.furtherTaxPct} onChange={set("furtherTaxPct")} />
                   </td>
                   <td className="p-1">
                     <div className={roCls}>{fix2(c.furtherTaxAmount)}</div>
@@ -1260,7 +1261,9 @@ function InvoiceForm({ invoice, onCancel, onSaved }) {
         <label>
           <Lbl>Other Charges</Lbl>
           <input
-            type="text" inputMode="decimal"
+            type="number"
+            min="0"
+            step="any"
             placeholder="0"
             className={`${inputCls} text-right`}
             value={otherCharges}
@@ -1282,7 +1285,9 @@ function InvoiceForm({ invoice, onCancel, onSaved }) {
         <label>
           <Lbl>236 GH Percent</Lbl>
           <input
-            type="text" inputMode="decimal"
+            type="number"
+            min="0"
+            step="any"
             className={`${inputCls} text-right`}
             value={ghPct}
             placeholder="0"
@@ -1295,7 +1300,9 @@ function InvoiceForm({ invoice, onCancel, onSaved }) {
         <label>
           <Lbl>236 GH Amount</Lbl>
           <input
-            type="text" inputMode="decimal"
+            type="number"
+            min="0"
+            step="any"
             placeholder="0"
             className={`${inputCls} text-right`}
             value={ghAmtOverride !== null ? ghAmtOverride : totals.ghDerived === 0 ? "" : String(totals.ghDerived)}
@@ -1313,7 +1320,9 @@ function InvoiceForm({ invoice, onCancel, onSaved }) {
         <label>
           <Lbl>Cash Received</Lbl>
           <input
-            type="text" inputMode="decimal"
+            type="number"
+            min="0"
+            step="any"
             placeholder="0"
             className={`${inputCls} text-right`}
             value={cash}

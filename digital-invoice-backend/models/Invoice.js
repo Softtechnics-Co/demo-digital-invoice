@@ -183,7 +183,7 @@ const n = (v) => Number(v) || 0;
 const r2 = (v) => Math.round(n(v) * 100) / 100;
 
 // Item-level maths (same formulas as the frontend form):
-//   amount = qty x rate
+//   amount = Value of Sales typed in the form (rate is reference only)
 //   discount = amount x discount%        gross = amount - discount
 //   tax = gross x tax rate  (or retail value x qty x rate when a fixed/retail value is given)
 //   further tax = gross x further tax %
@@ -203,7 +203,7 @@ InvoiceSchema.pre("validate", function (next) {
   this.items.forEach((it) => {
     if (!it.desc) it.desc = it.productName || "";
     const qty = n(it.qty);
-    it.amount = r2(qty * n(it.rate));
+    it.amount = r2(n(it.amount)); // typed Value of Sales (rate is not multiplied)
     const discPct = n(it.discountPct) || n(this.discountPct); // invoice-level % only for older invoices
     it.discountAmount = r2((it.amount * discPct) / 100);
     it.grossAmount = r2(it.amount - it.discountAmount);

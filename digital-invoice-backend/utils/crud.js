@@ -11,6 +11,24 @@ export function sanitizeBody(body) {
   return out;
 }
 
+// A dropdown left on "Select ..." sends "" for its ObjectId field, which Mongoose
+// cannot cast. Turn those empty strings into null (= no link) before saving.
+export function cleanObjectIds(Model, body) {
+  const out = { ...body };
+  for (const [path, type] of Object.entries(Model.schema.paths)) {
+    if (type.instance === "ObjectId" && out[path] === "") out[path] = null;
+  }
+  return out;
+}
+
+function validationMessage(err) {
+  if (err?.errors) {
+    const first = Object.values(err.errors)[0];
+    return first?.message || err.message;
+  }
+  return err?.message || "";
+}
+
 // Builds a standard REST router (list/get/create/update/delete) for a
 // given Mongoose model.
 //  - Reads: any logged-in user (staff or admin).
@@ -51,20 +69,20 @@ export function createCrudRouter(Model, { populate, writeRole = "admin" } = {}) 
 
   router.post("/", requireWrite, async (req, res) => {
     try {
-      const doc = await Model.create(sanitizeBody(req.body));
+      const doc = await Model.create(cleanObjectIds(Model, sanitizeBody(req.body)));
       await logAudit(req, "create", entity, doc._id, label(doc));
       res.status(201).json({ success: true, data: doc });
     } catch (err) {
       if (err.code === 11000) {
         return res.status(409).json({ success: false, error: "A record with this value already exists." });
       }
-      res.status(400).json({ success: false, error: "Invalid data" });
+      res.status(400).json({ success: false, error: `Invalid data: ${validationMessage(err)}` });
     }
   });
 
   router.put("/:id", requireWrite, async (req, res) => {
     try {
-      const doc = await Model.findByIdAndUpdate(req.params.id, sanitizeBody(req.body), {
+      const doc = await Model.findByIdAndUpdate(req.params.id, cleanObjectIds(Model, sanitizeBody(req.body)), {
         new: true,
         runValidators: true,
       });
@@ -75,7 +93,7 @@ export function createCrudRouter(Model, { populate, writeRole = "admin" } = {}) 
       if (err.code === 11000) {
         return res.status(409).json({ success: false, error: "A record with this value already exists." });
       }
-      res.status(400).json({ success: false, error: "Invalid data" });
+      res.status(400).json({ success: false, error: `Invalid data: ${validationMessage(err)}` });
     }
   });
 
